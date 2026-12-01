@@ -1,16 +1,9 @@
 const Y = () => typeof crypto < "u" && typeof crypto.randomUUID == "function" ? crypto.randomUUID() : `req-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 class Z {
+  pending = /* @__PURE__ */ new Map();
+  subscribers = /* @__PURE__ */ new Map();
   constructor() {
-    this.pending = /* @__PURE__ */ new Map(), this.subscribers = /* @__PURE__ */ new Map(), this.handleMessage = (e) => {
-      const t = e.data;
-      if (!(!t || typeof t != "object")) {
-        if (t.kind === "response") {
-          this.handleResponse(t);
-          return;
-        }
-        t.kind === "push" && this.handlePush(t);
-      }
-    }, self.addEventListener("message", this.handleMessage);
+    self.addEventListener("message", this.handleMessage);
   }
   call(e, t) {
     const i = Y(), s = { kind: "request", id: i, method: e, params: t };
@@ -28,6 +21,16 @@ class Z {
       i?.delete(t);
     };
   }
+  handleMessage = (e) => {
+    const t = e.data;
+    if (!(!t || typeof t != "object")) {
+      if (t.kind === "response") {
+        this.handleResponse(t);
+        return;
+      }
+      t.kind === "push" && this.handlePush(t);
+    }
+  };
   handleResponse(e) {
     const t = this.pending.get(e.id);
     t && (this.pending.delete(e.id), e.ok ? t.resolve(e.result) : t.reject(new Error(e.error ?? "RPC call failed.")));
@@ -39,14 +42,14 @@ class Z {
         i(e.payload);
   }
 }
-let z = null;
-const ee = () => (z || (z = new Z()), z), U = /* @__PURE__ */ new Map(), te = (n) => String(n ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"), ie = (n) => {
+let x = null;
+const ee = () => (x || (x = new Z()), x), U = /* @__PURE__ */ new Map(), te = (n) => String(n ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"), ie = (n) => {
   const e = U.get(n);
   if (e)
     return e;
   const t = n.replace(/\bthis\b/g, "__item"), i = new Function("scope", `with (scope) { return (${t}); }`);
   return U.set(n, i), i;
-}, A = (n, e) => {
+}, P = (n, e) => {
   try {
     return ie(n)(e);
   } catch {
@@ -91,7 +94,7 @@ const ee = () => (z || (z = new Z()), z), U = /* @__PURE__ */ new Map(), te = (n
     i.push({ type: "expr", value: d });
   }
   return { nodes: i, index: s };
-}, k = (n, e) => {
+}, _ = (n, e) => {
   let t = "";
   for (const i of n) {
     if (i.type === "text") {
@@ -99,30 +102,30 @@ const ee = () => (z || (z = new Z()), z), U = /* @__PURE__ */ new Map(), te = (n
       continue;
     }
     if (i.type === "expr") {
-      t += te(A(i.value, e));
+      t += te(P(i.value, e));
       continue;
     }
     if (i.type === "if") {
-      A(i.condition, e) && (t += k(i.children, e));
+      P(i.condition, e) && (t += _(i.children, e));
       continue;
     }
-    const s = A(i.source, e);
+    const s = P(i.source, e);
     if (Array.isArray(s))
       for (const c of s) {
         const l = Object.create(e);
-        l.__item = c, t += k(i.children, l);
+        l.__item = c, t += _(i.children, l);
       }
   }
   return t;
 }, re = (n) => {
   const e = C(n).nodes;
-  return (t) => k(e, t);
+  return (t) => _(e, t);
 }, ne = (n) => {
   if (typeof n != "function")
     return !1;
   const e = n;
   return e._isSignal === !0 && typeof e.set == "function" && typeof e.subscribe == "function";
-}, P = (n) => {
+}, A = (n) => {
   let e = n;
   const t = /* @__PURE__ */ new Set(), i = (() => e);
   return i._isSignal = !0, i.set = (s) => {
@@ -308,6 +311,19 @@ class de {
   }
 }
 let ue = class {
+  dom;
+  assets;
+  network;
+  media;
+  audio;
+  metrics;
+  storage;
+  permissions;
+  app;
+  _getConfig;
+  _getPayload;
+  _onRegister;
+  _onResizeRegister;
   get config() {
     return this._getConfig();
   }
@@ -335,16 +351,16 @@ let ue = class {
 };
 const he = (n, e) => {
   const t = ee();
-  let i = null, s = {}, c = {}, l = "", d = [], p = [], f = !1, g = !1, W = () => {
+  let i = null, s = {}, c = {}, l = "", d = [], p = [], f = !1, g = !1, k = () => {
   };
   const b = /* @__PURE__ */ new Map();
-  let _ = null;
+  let W = null;
   const O = (r, o, a) => {
     let u = b.get(r);
     u || (u = /* @__PURE__ */ new Map(), b.set(r, u));
     let h = u.get(o);
-    return h || (h = /* @__PURE__ */ new Set(), u.set(o, h), t.emit("on.register", { eventName: r, selector: o })), h.add(a), _ ??= t.subscribe("dom-event", (x) => {
-      const m = x, w = b.get(m.eventName)?.get(m.selector);
+    return h || (h = /* @__PURE__ */ new Set(), u.set(o, h), t.emit("on.register", { eventName: r, selector: o })), h.add(a), W ??= t.subscribe("dom-event", (z) => {
+      const m = z, w = b.get(m.eventName)?.get(m.selector);
       if (w)
         for (const Q of [...w])
           Q(m);
@@ -383,10 +399,10 @@ const he = (n, e) => {
     on: (r, o) => {
       let a = S.get(r);
       return a || (a = /* @__PURE__ */ new Set(), S.set(r, a)), a.add(o), E ??= t.subscribe("media-event", (u) => {
-        const { eventName: h, detail: x } = u, m = S.get(h);
+        const { eventName: h, detail: z } = u, m = S.get(h);
         if (m)
           for (const w of [...m])
-            w(x);
+            w(z);
       }), () => {
         a?.delete(o);
       };
@@ -445,18 +461,18 @@ const he = (n, e) => {
       getPayload: () => s,
       onRegister: O,
       onResizeRegister: D
-    }), W = ae(i, X), i.onInit?.(), R();
+    }), k = ae(i, X), i.onInit?.(), R();
   }), t.subscribe("payload-update", (r) => {
     const o = r;
     s = o.payload ?? {}, c = o.config ?? {}, i?.onUpdate?.(s), R();
   }), t.subscribe("destroy", () => {
-    g = !0, f = !1, W(), _?.(), T?.(), E?.(), M?.(), y && (y = null, t.call("metrics.unsubscribe").catch(() => {
+    g = !0, f = !1, k(), W?.(), T?.(), E?.(), M?.(), y && (y = null, t.call("metrics.unsubscribe").catch(() => {
     })), i?.onDestroy?.();
   }), t.emit("ready");
 };
 let pe = class extends ue {
   constructor() {
-    super(...arguments), this.refreshTimer = null, this.lastConfigFingerprint = "", this.activatedOptions = P(0), this.cityName = P(null), this.currentWeather = P(null);
+    super(...arguments), this.refreshTimer = null, this.lastConfigFingerprint = "", this.activatedOptions = A(0), this.cityName = A(null), this.currentWeather = A(null);
   }
   onInit() {
     this.lastConfigFingerprint = this.configFingerprint(), this.refreshWeather();
